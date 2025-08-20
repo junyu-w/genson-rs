@@ -393,3 +393,109 @@ fn test_json_schema_should_not_contain_outer_array_when_ignore_outer_array_confi
     });
     assert_eq!(schema, expected_schema);
 }
+
+#[cfg(feature = "preserve_order")]
+#[test]
+fn test_properties_preserve_insertion_order() {
+    let config = BuildConfig {
+        delimiter: None,
+        ignore_outer_array: false,
+    };
+    let mut builder = get_builder(None);
+
+    // Create JSON with properties in a specific order: field_C, field_A, field_B
+    let mut test_object = json!(
+        [
+            {"field_C": "third", "field_A": "first", "field_B": "second"},
+            {"field_B": "different_order", "field_A": "still_first", "field_C": "still_third"}
+        ]
+    ).to_string().into_bytes();
+
+    let schema = build_json_schema(&mut builder, &mut test_object, &config);
+
+    // With preserve_order feature enabled, properties should maintain insertion order
+    let properties = schema["items"]["properties"].as_object().unwrap();
+    let property_names: Vec<&String> = properties.keys().collect();
+
+    // Properties should appear in the order they first appeared: field_C, field_A, field_B
+    let expected_order = vec!["field_C", "field_A", "field_B"];
+    assert_eq!(property_names, expected_order);
+
+    // Verify all properties are present and correctly typed
+    let expected_schema = json!({
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "field_C": {
+                    "type": "string"
+                },
+                "field_A": {
+                    "type": "string"
+                },
+                "field_B": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "field_A",
+                "field_B",
+                "field_C"
+            ]
+        }
+    });
+    assert_eq!(schema, expected_schema);
+}
+
+#[cfg(not(feature = "preserve_order"))]
+#[test]
+fn test_properties_alphabetical_order() {
+    let config = BuildConfig {
+        delimiter: None,
+        ignore_outer_array: false,
+    };
+    let mut builder = get_builder(None);
+
+    // Create JSON with properties in a specific order: field_C, field_A, field_B
+    let mut test_object = json!(
+        [
+            {"field_C": "third", "field_A": "first", "field_B": "second"},
+            {"field_B": "different_order", "field_A": "still_first", "field_C": "still_third"}
+        ]
+    ).to_string().into_bytes();
+
+    let schema = build_json_schema(&mut builder, &mut test_object, &config);
+
+    // Without preserve_order feature, properties are in alphabetical order
+    let properties = schema["items"]["properties"].as_object().unwrap();
+    let property_names: Vec<&String> = properties.keys().collect();
+
+    // Properties will be in alphabetical order due to serde_json::Value's BTreeMap
+    let expected_order = vec!["field_A", "field_B", "field_C"];
+    assert_eq!(property_names, expected_order);
+
+    // Verify all properties are present and correctly typed
+    let expected_schema = json!({
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "field_A": {
+                    "type": "string"
+                },
+                "field_B": {
+                    "type": "string"
+                },
+                "field_C": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "field_A",
+                "field_B",
+                "field_C"
+            ]
+        }
+    });
+    assert_eq!(schema, expected_schema);
+}

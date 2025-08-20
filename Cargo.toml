@@ -13,8 +13,13 @@ categories = ["command-line-utilities", "parser-implementations"]
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+default = []
+preserve_order = ["serde_json/preserve_order"]
+
 [dependencies]
 clap = { version = "4.5.4", features = ["derive"] }
+indexmap = "2.10.0"
 mimalloc = "0.1.41"
 rayon = "1.10.0"
 regex = "1.10.4"

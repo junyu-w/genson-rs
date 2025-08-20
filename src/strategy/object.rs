@@ -1,5 +1,5 @@
-use std::collections::HashMap;
 use std::collections::hash_set::HashSet;
+use indexmap::IndexMap;
 use regex::Regex;
 
 use serde_json::{Value, json, Map};
@@ -13,8 +13,8 @@ use crate::strategy::base::SchemaStrategy;
 pub struct ObjectStrategy {
     // TODO: this is redeclared everywhere, how to avoid this?
     extra_keywords: Value,
-    properties: HashMap<String, SchemaNode>,
-    pattern_properties: HashMap<String, SchemaNode>,
+    properties: IndexMap<String, SchemaNode>,
+    pattern_properties: IndexMap<String, SchemaNode>,
     required_properties: Option<HashSet<String>>,
     include_empty_required: bool,
 }
@@ -23,8 +23,8 @@ impl ObjectStrategy {
     pub fn new() -> Self {
         ObjectStrategy {
             extra_keywords: json!({}),
-            properties: HashMap::new(),
-            pattern_properties: HashMap::new(),
+            properties: IndexMap::new(),
+            pattern_properties: IndexMap::new(),
             required_properties: None,
             include_empty_required: false,
         }
@@ -89,7 +89,7 @@ impl SchemaStrategy for ObjectStrategy {
             // properties updater updates the internal properties and pattern_properties with the schema_object,
             // creating schema node as needed for each property
             let properties_updater = 
-                    |properties: &mut HashMap<String, SchemaNode>, schema_object: &Map<String, Value>, prop_key: &str| {
+                    |properties: &mut IndexMap<String, SchemaNode>, schema_object: &Map<String, Value>, prop_key: &str| {
                 if let Some(schema_properties) = schema_object[prop_key].as_object() {
                     schema_properties.iter().for_each(|(prop, sub_schema)| {
                         let sub_node = properties.entry(prop.to_string())
@@ -160,7 +160,7 @@ impl SchemaStrategy for ObjectStrategy {
 }
 
 impl ObjectStrategy {
-    fn properties_to_schema(&self, properties: &HashMap<String, SchemaNode>) -> Value {
+    fn properties_to_schema(&self, properties: &IndexMap<String, SchemaNode>) -> Value {
         let mut schema_properties = json!({});
         properties.iter().for_each(|(prop, node)| {
             schema_properties[prop] = node.to_schema();
